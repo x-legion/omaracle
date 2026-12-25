@@ -243,6 +243,36 @@ Column {
   }
   Choices {
     width: parent.width
+    label: root.strings.t("set.answer")
+    options: [
+      { value: "hold", label: root.strings.t("answer.hold") },
+      { value: "handsfree", label: root.strings.t("answer.handsfree") }
+    ]
+    value: String(root.now.answerMode || "hold")
+    onPicked: function(value) { root.set("answerMode", value) }
+  }
+  Choices {
+    width: parent.width
+    label: root.strings.t("set.live")
+    options: [
+      { value: "false", label: root.strings.t("live.off") },
+      { value: "true", label: root.strings.t("live.on") }
+    ]
+    value: String(root.now.liveListen === true)
+    onPicked: function(value) { root.set("liveListen", value === "true") }
+  }
+  Choices {
+    width: parent.width
+    label: root.strings.t("set.autolistening")
+    options: [
+      { value: "true", label: root.strings.t("autolistening.on") },
+      { value: "false", label: root.strings.t("autolistening.off") }
+    ]
+    value: String(root.now.autoListen === true)
+    onPicked: function(value) { root.set("autoListen", value === "true") }
+  }
+  Choices {
+    width: parent.width
     visible: root.voice.canSpeak
     label: root.strings.t("set.speed")
     options: [0.8, 1, 1.25, 1.5].map(function(v) { return { value: v, label: Commons.I18n.formatNumber(v, v === 1 ? 0 : v === 1.25 ? 2 : 1) + "×" } })

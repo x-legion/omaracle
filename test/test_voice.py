@@ -1346,3 +1346,86 @@ class SpeechVoices(unittest.TestCase):
     for path in directory.glob("*.safetensors"):
       path.unlink()
     self.assertEqual(voice.speech_voices(), [{"name": "Harper", "gender": None, "locale": None}])
+
+
+class AutoListenLive(unittest.TestCase):
+  def setUp(self):
+    folder = tempfile.TemporaryDirectory()
+    self.addCleanup(folder.cleanup)
+    state = mock.patch.object(voice, "CONFIG", Path(folder.name) / "state/settings.json")
+    state.start()
+    self.addCleanup(state.stop)
+    session = mock.patch.object(voice, "SESSION", Path(folder.name) / "state/session.json")
+    session.start()
+    self.addCleanup(session.stop)
+    self.voice = voice.Voice()
+    self.out = []
+    self.voice.emit = lambda event, **f: self.out.append((event, f))
+    self.voice.agent = mock.Mock(spec=agents.Claude, session=None, name="claude", folder="/", permissions="auto")
+    self.voice.agent.left_running.return_value = 0
+    self.voice.mouth = mock.Mock(spec=voice.Mouth, busy=False)
+
+  def test_mic_windows_are_off_by_default(self):
+    self.assertFalse(self.voice.settings["autoListen"])
+    self.assertFalse(self.voice.settings["liveListen"])
+    self.assertEqual(self.voice.settings["answerMode"], "hold")
+    for bad in (1, "true", None):
+      self.assertFalse(voice.valid_auto_listen(bad), bad)
+      self.assertFalse(voice.valid_live_listen(bad), bad)
+
+  def test_only_a_reply_ending_in_a_question_opens_a_window(self):
+    self.voice.settings.put(autoListen=True)
+    self.voice.schedule_listen = mock.Mock()
+    self.voice.open_answer_window_for_reply("All done. Would you like tea?")
+    self.assertTrue(self.voice.answer_window)
+    self.voice.schedule_listen.assert_called_once()
+    self.voice.answer_window = False
+    self.voice.schedule_listen.reset_mock()
+    self.voice.open_answer_window_for_reply("Would you like tea? It is ready now.")
+    self.assertFalse(self.voice.answer_window)
+    self.voice.schedule_listen.assert_not_called()
+    self.voice.open_answer_window_for_reply("The file is saved.")
+    self.assertFalse(self.voice.answer_window)
+
+  def test_done_opens_a_window_only_for_this_turns_question(self):
+    self.voice.settings.put(autoListen=True)
+    self.voice.schedule_listen = mock.Mock()
+    self.voice.busy, self.voice.state = True, "working"
+    self.voice.agent.read = lambda event: [{"event": "text", "text": "Earlier question? "},
+                                           {"event": "text", "text": "All done now."},
+                                           {"event": "done", "error": ""}]
+    self.voice.on_agent(self.voice.agent, {})
+    self.assertFalse(self.voice.answer_window)
+    self.assertEqual(self.voice.last_reply, "")
+    self.voice.busy, self.voice.state = True, "working"
+    self.voice.agent.read = lambda event: [{"event": "text", "text": "Ready?"}, {"event": "done", "error": ""}]
+    self.voice.on_agent(self.voice.agent, {})
+    self.assertTrue(self.voice.answer_window)
+
+  def test_live_listening_needs_opt_in_and_an_unlocked_unmuted_voice(self):
+    self.voice.set_live_listening(True)
+    self.assertFalse(self.voice.live_listening)
+    self.voice.settings.put(liveListen=True)
+    self.voice.set_live_listening(True)
+    self.assertTrue(self.voice.live_listening)
+    self.voice.locked = True
+    self.voice.set_live_listening(True)
+    self.assertFalse(self.voice.live_listening)
+    self.voice.locked = False
+    self.voice.settings.put(muted=True)
+    self.voice.set_live_listening(True)
+    self.assertFalse(self.voice.live_listening)
+
+  def test_lock_clears_windows(self):
+    self.voice.answer_window = True
+    self.voice.live_listening = True
+    self.voice.on_command({"do": "lock", "locked": True})
+    self.assertFalse(self.voice.answer_window)
+    self.assertFalse(self.voice.live_listening)
+
+  def test_permission_command_words(self):
+    self.assertEqual(voice.permission_command("allow"), "allow")
+    self.assertEqual(voice.permission_command("yes"), "allow")
+    self.assertEqual(voice.permission_command("no"), "deny")
+    self.assertEqual(voice.permission_command("stop"), "cancel")
+    self.assertIsNone(voice.permission_command("put it in Downloads"))

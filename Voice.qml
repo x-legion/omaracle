@@ -54,17 +54,34 @@ Item {
     onTriggered: root.opened = false
   }
 
-  function open() { opened = true }
+  function open() {
+    opened = true
+    if (settings.liveListen === true && !setting) tell({ do: "live", enabled: true })
+  }
   function end() {
     tell({ do: "end" })
     opened = false
   }
   function close() {
+    tell({ do: "live", enabled: false })
     if (phase === "listening") tell({ do: "cancel" })
     if (speaking) tell({ do: "hush" })
     opened = false
   }
-  onOpenedChanged: if (!opened) { reading = false; setting = false }
+  onOpenedChanged: {
+    if (!opened) {
+      reading = false
+      setting = false
+      tell({ do: "live", enabled: false })
+    } else if (settings.liveListen === true && !setting) {
+      tell({ do: "live", enabled: true })
+    }
+  }
+  // While the settings are open the microphone stays off, live mode or not.
+  onSettingChanged: {
+    if (setting) tell({ do: "live", enabled: false })
+    else if (opened && settings.liveListen === true) tell({ do: "live", enabled: true })
+  }
   onNoticeChanged: if (notice !== "") reading = true
 
   function showSettings() {

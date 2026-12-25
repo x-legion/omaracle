@@ -37,8 +37,9 @@ Optional, and offline once installed:
 ~/.config/omarchy/plugins/io.github.simonschubert.omaracle/setup-speech.sh
 ```
 
-This puts Supertonic 3 in `~/.local/share/omaracle` (about 190 MB): the `sherpa-onnx` Python package from PyPI, in a
-virtual environment of its own, and the model from Hugging Face. Versions, sizes and SHA-256 checksums of all of it are fixed
+This is a personal fork: it puts Phonon 13.3m (English only, about 90 MB with its voices) and the `ptts` Python package
+in `~/.local/share/omaracle`, in a virtual environment of its own, the model from Hugging Face (sign in with
+`hf auth login` first; the model is gated on its non-commercial license). Versions, sizes and SHA-256 checksums of all of it are fixed
 in [`requirements.txt`](requirements.txt) and the script, which needs no administrator rights and changes nothing else. Run it again when Omaracle
 says that replies can't be read aloud anymore, which happens when a system update brings a new Python version.
 
@@ -50,11 +51,9 @@ says that replies can't be read aloud anymore, which happens when a system updat
 
 ## Languages
 
-Omaracle follows the language chosen under Setup › Region › Language, in all of Omarchy's languages. The voice speaks Arabic, Bulgarian, Croatian, Czech, Danish, Dutch,
-English, Estonian, Finnish, French, German, Greek, Hindi, Hungarian, Indonesian, Italian, Japanese, Korean, Latvian,
-Lithuanian, Polish, Portuguese (Portugal and Brazil), Romanian, Russian, Slovak, Slovenian, Spanish, Swedish, Turkish,
-Ukrainian and Vietnamese, which are the languages of Supertonic 3. In the others Omaracle's text is translated, but its
-questions are read aloud in English, and only an English yes allows something. Answer its questions with yes or no in the
+Omaracle follows the language chosen under Setup › Region › Language, in all of Omarchy's languages. In this personal
+fork the voice is Phonon, which speaks English only: the on-screen text is translated, but anything read aloud is read
+in English, and only an English yes allows something. Answer its questions with yes or no in the
 language they are asked in, or with the buttons. Corrections are welcome: the texts are in `i18n`, the yes and no in `words.py`.
 
 ## Agents
@@ -94,7 +93,7 @@ answers a question the agent asked, and does nothing while the screen is locked;
 ## Settings
 
 Point at the orb and choose "settings": the shortcut, the agent and the dictation app (voice input), whether replies are read aloud, whether they also show as text, the voice and
-its speed, the size of the orb, after how many idle seconds the orb hides itself (never by default), whether the agent asks never, only when unsure or before every change, and the folder it starts in. A new folder
+its speed, the size of the orb, after how many idle seconds the orb hides itself (never by default), whether the agent asks never, only when unsure or before every change, and the folder it starts in. Permission answers can be hands-free, and the microphone can open by itself after a question or stay live while the orb is open; both are off until turned on here, and both stop at once when the screen locks, when muted, or when the orb closes. A new folder
 or another agent starts a new conversation.
 
 They are saved in `~/.config/omaracle/settings.json`, the size and place of the orb in
@@ -166,5 +165,6 @@ A change to a QML file or to `voice.py` runs after `omarchy restart shell`.
 
 ## License
 
-[MIT](LICENSE). The optional downloads have their own: sherpa-onnx is Apache 2.0, and the Supertonic 3 model is under the
-license [on its page](https://huggingface.co/Supertone/supertonic-3).
+[MIT](LICENSE). The optional downloads have their own: `ptts` is under its own license, and the Phonon 13.3m model is
+CC BY-NC 4.0 (non-commercial) [on its page](https://huggingface.co/gradium/phonon-13.3m-en); the voice embeddings are
+Apache 2.0. This fork is for personal, non-commercial use.

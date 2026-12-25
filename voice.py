@@ -303,6 +303,39 @@ def valid_voice(value):
   return isinstance(value, str) and 1 <= len(value) <= 64 and VOICE_RE.match(value) is not None
 
 
+def valid_answer_mode(value):
+  return value in ("hold", "handsfree")
+
+
+def valid_auto_listen(value):
+  return type(value) is bool
+
+
+def valid_live_listen(value):
+  return type(value) is bool
+
+
+def permission_command(text):
+  """allow / deny / cancel for a heard answer, as the permission flow understands them."""
+  said = " ".join(re.sub(r"[^\w']+", " ", str(text).replace("’", "'")).lower().split())
+  if re.fullmatch(r"(?:please |thanks |thank you )*(?:cancel|stop)(?: it| that)?", said):
+    return "cancel"
+  verdict = words.verdict(text, "en")
+  return "allow" if verdict is True else "deny" if verdict is False else None
+
+
+def assistant_question(text):
+  """Whether a finished reply ends by asking the user something."""
+  text = " ".join(str(text or "").strip().split())
+  if not text:
+    return False
+  if "?" in text:
+    return True
+  lower = text.lower()
+  return bool(re.match(r"^(?:could|can|would|will|do|does|did|should|is|are|have|has|which|what|where|when|who|why|how|may|shall)\b", lower)
+              or re.search(r"\b(?:would you like|do you want|can you|should i|shall i|which .+ (?:prefer|choose|want)|let me know)\b", lower))
+
+
 def speech_voices():
   """The voices installed with the speech model: {"name", "gender", "locale"} each."""
   model = SPEECH / "phonon-13.3m-en"
@@ -347,12 +380,16 @@ class Settings:
     "dictation": lambda v: isinstance(v, str) and (not v or v in DICTATION),
     # Seconds until an idle orb hides itself; 0 is never.
     "hideDelay": lambda v: type(v) is int and (v == 0 or 1 <= v <= 3600),
+    "answerMode": valid_answer_mode,
+    "autoListen": valid_auto_listen,
+    "liveListen": valid_live_listen,
   }
 
   def __init__(self):
     work = Path.home() / "Work"
     self.values = {"aloud": "spoken", "text": "always", "voice": DEFAULT_VOICE, "speed": 1, "permissions": "auto", "muted": False, "agent": "", "dictation": "",
-                   "hideDelay": 0, "folder": str(work if work.is_dir() else Path.home())}
+                   "hideDelay": 0, "answerMode": "hold", "autoListen": False, "liveListen": False,
+                   "folder": str(work if work.is_dir() else Path.home())}
     try:
       saved = safe.read_object(CONFIG)
     except (OSError, ValueError):
@@ -487,12 +524,92 @@ class Voice:
     self.used = self.heard = time.monotonic()
     self.told_silent = False
     self.stopping = None
+    # Auto-listen and live microphone: a window in which the microphone is open
+    # and what is heard next is (also) an answer. window_token cancels timers.
+    self.answer_window = False
+    self.answer_tries = 0
+    self.live_listening = False
+    self.window_token = 0
+    self.last_reply = ""
+    self.cache_agent = None
+    self.cache_dictation = None
+    self.superwhisper_source = None
 
   def emit(self, event, **fields):
     print(json.dumps({"event": event, **fields}, ensure_ascii=False), flush=True)
 
   def settle(self):
     self.become("asking" if self.asks else "working" if self.busy else "idle")
+    # Live microphone: whenever things go quiet with the orb open, listen again.
+    if self.live_listening and self.state == "idle" and not self.asks and not self.locked \
+        and not self.settings["muted"] and self.settings["liveListen"]:
+      self.schedule_listen(0.25, "live")
+
+  def schedule_listen(self, delay, kind, retries=60):
+    """Opens the microphone after a delay, unless cancelled, locked, muted,
+    already listening, or the voice is still speaking (it would hear itself)."""
+    self.window_token += 1
+    token = self.window_token
+
+    def fire(left):
+      if token != self.window_token or self.locked or self.settings["muted"]:
+        return
+      if self.state in ("listening", "transcribing"):
+        return
+      if kind == "answer" and not self.answer_window:
+        return
+      if kind == "live" and (not self.live_listening or self.asks):
+        return
+      if self.mouth.busy:
+        if left > 0:
+          threading.Timer(0.4, fire, args=(left - 1,)).start()
+        elif kind == "answer":
+          self.answer_window = False
+        return
+      dictation = self.settings["dictation"] or self.cache_dictation or default_dictation()
+      if dictation not in DICTATION or not shutil.which(dictation):
+        if kind == "answer":
+          self.answer_window = False
+        return
+      self.listen()
+
+    threading.Timer(delay, fire, args=(retries,)).start()
+
+  def open_answer_window(self, for_ask):
+    if self.locked or self.settings["muted"] or self.state in ("listening", "transcribing"):
+      return
+    if for_ask:
+      if self.settings["answerMode"] != "handsfree" or not self.asks:
+        return
+    elif not self.settings["autoListen"] or self.asks:
+      return
+    self.answer_window = True
+    self.schedule_listen(0.35, "answer")
+
+  def open_answer_window_for_reply(self, text):
+    if self.asks or self.locked or self.settings["muted"] or not self.settings["autoListen"]:
+      return
+    sentences = [s for s in re.split(r"(?<=[.!?])\s+", " ".join(str(text or "").split()).strip()) if s]
+    if sentences and assistant_question(sentences[-1]):
+      self.answer_window = True
+      self.schedule_listen(0.35, "answer")
+
+  def set_live_listening(self, enabled):
+    self.live_listening = bool(enabled) and self.settings["liveListen"] and not self.locked and not self.settings["muted"]
+    if not self.live_listening:
+      self.window_token += 1
+      if self.state == "listening" and not self.answer_window:
+        self.drop_recording()
+        self.settle()
+      return
+    self.settle()
+
+  def stop_windows(self):
+    """Lock, mute, end: no answer window or live listening survives."""
+    self.answer_window = False
+    self.answer_tries = 0
+    self.live_listening = False
+    self.window_token += 1
 
   def become(self, state):
     if state != self.state:
@@ -549,7 +666,11 @@ class Voice:
     self.heard, self.told_silent = time.monotonic(), False
 
   def tell_settings(self):
-    defaults = {"agent": default_agent(), "dictation": default_dictation()}
+    if self.cache_agent is None:
+      self.cache_agent = default_agent()
+    if self.cache_dictation is None:
+      self.cache_dictation = default_dictation()
+    defaults = {"agent": self.cache_agent, "dictation": self.cache_dictation}
     installed = {"agent": [name for name in agents.AGENTS if not agents.trouble(name)], "dictation": [name for name in DICTATION if shutil.which(name)]}
     name = self.settings["agent"] or defaults["agent"]
     self.emit("settings", using=name, defaults=defaults, choices=installed, asks=not name or name in agents.ASKS, acts=name in agents.ACTS, installed=self.mouth.installed() and not self.speechless, speechless=self.speechless, voices=speech_voices(), **self.settings.values)
@@ -570,6 +691,10 @@ class Voice:
       self.emit("speaking")
 
   def change(self, key, value, sample, lang):
+    if key == "agent":
+      self.cache_agent = None
+    elif key == "dictation":
+      self.cache_dictation = None
     if key == "aloud":
       done = self.settings.put(muted=True) if value == "never" else self.settings.put(aloud=value, muted=False)
     else:
@@ -582,6 +707,8 @@ class Voice:
     elif key == "permissions" and self.agent:
       # Questions already open still need an answer of their own.
       self.agent.permit(value)
+    elif key == "liveListen":
+      self.set_live_listening(value is True)
     elif key in ("voice", "speed") and sample and self.state not in ("listening", "transcribing"):
       self.hush()
       self.say(sample, lang)
@@ -631,11 +758,16 @@ class Voice:
       if long and self.state == "listening":
         self.finish()
       elif self.modifier and self.state == "listening":
-        self.drop_recording()
-        self.settle()
+        if self.asks:
+          self.finish()
+        else:
+          self.drop_recording()
+          self.settle()
     elif do == "finish" and self.state == "listening":
       self.finish()
     elif do == "cancel":
+      self.answer_window = False
+      self.answer_tries = 0
       if self.state == "listening":
         self.drop_recording()
         self.settle()
@@ -647,6 +779,7 @@ class Voice:
       elif self.busy:
         self.interrupt()
     elif do == "end":
+      self.stop_windows()
       self.drop_recording()
       self.drop_transcription()
       if self.busy:
@@ -655,9 +788,12 @@ class Voice:
         self.leave()
       self.hush()
       self.settle()
+    elif do == "live":
+      self.set_live_listening(command.get("enabled") is True)
     elif do == "lock":
       self.locked = command.get("locked") is True
       if self.locked:
+        self.stop_windows()
         self.drop_recording()
         self.drop_transcription()
         self.hush()
@@ -669,7 +805,12 @@ class Voice:
     elif do == "mute":
       self.settings.put(muted=not self.settings["muted"])
       if self.settings["muted"]:
+        self.stop_windows()
+        self.drop_recording()
         self.hush()
+        self.settle()
+      elif self.settings["liveListen"]:
+        self.set_live_listening(True)
       self.tell_settings()
     elif do == "settings":
       if self.speechless:
@@ -707,6 +848,8 @@ class Voice:
     if self.agent:
       self.agent.stop()
     self.agent, self.busy, self.running, self.asks, self.stopping = None, False, 0, [], None
+    self.answer_window = False
+    self.answer_tries = 0
 
   def forget(self, idle=False):
     self.leave()
@@ -734,12 +877,17 @@ class Voice:
       self.mouth.start()
     command = ["pw-record", "--rate", str(RATE), "--channels", "1", "--format", "s16", "--raw"]
     if self.dictation == "superwhisper":
-      try:
-        device = whisper("audio_get").get("effectiveDevice")
-        if device:
-          command += ["--target", str(device)]
-      except (OSError, ValueError, RuntimeError):
-        pass
+      device = self.superwhisper_source
+      if not device:
+        try:
+          found = whisper("audio_get").get("effectiveDevice")
+          if found:
+            self.superwhisper_source = str(found)
+            device = self.superwhisper_source
+        except (OSError, ValueError, RuntimeError):
+          pass
+      if device:
+        command += ["--target", str(device)]
     device = os.environ.get("OMARACLE_SOURCE")
     if device:
       command[command.index("--target") + 1 if "--target" in command else len(command):] = \
@@ -754,6 +902,9 @@ class Voice:
 
   def _record(self, recorder, take):
     ear, sound, started = Ear(), bytearray(), time.monotonic()
+    # The first moment is the microphone settling, and whatever the voice
+    # itself is still saying then must not be heard as the user.
+    guard_until = started + 0.3
     # A read can wait for the microphone, so the limit is kept by the clock as well.
     deadline = threading.Timer(LONGEST_S, end_process, (recorder,))
     deadline.daemon = True
@@ -762,7 +913,8 @@ class Voice:
       chunk = recorder.stdout.read(CHUNK * 2)
       if len(chunk) < CHUNK * 2:
         break
-      sound += chunk
+      if not self.mouth.busy and time.monotonic() >= guard_until:
+        sound += chunk
       level = ear.feed(loudness(chunk), CHUNK / RATE)
       self.events.put(("level", take, level))
       seconds = len(sound) / 2 / RATE
@@ -815,9 +967,13 @@ class Voice:
       return
     self.recorder = None
     if sound is None:
+      self.answer_window = False
       self.emit("error", what="microphone", detail="")
       self.settle()
     elif not heard:
+      # Silence in an answer window ends the window; it does not reopen itself.
+      self.answer_window = False
+      self.answer_tries = 0
       self.emit("unheard")
       self.settle()
     else:
@@ -852,12 +1008,34 @@ class Voice:
       return
     self.dictating = None
     if error:
+      self.answer_window = False
       self.emit("error", what="dictation", detail=error)
       self.settle()
     elif not text:
+      self.answer_window = False
+      self.answer_tries = 0
       self.emit("unheard")
       self.settle()
     else:
+      was_window = self.answer_window
+      self.answer_window = False
+      if was_window and self.asks and self.about == self.asks[0]:
+        if permission_command(text) == "cancel":
+          self.answer_tries = 0
+          self.interrupt()
+          return
+        if words.verdict(text, self.asks_in) is None and words.unclear(text):
+          if self.answer_tries < 1:
+            self.answer_tries += 1
+            self.emit("unheard")
+            self.answer_window = True
+            self.schedule_listen(0.3, "answer")
+          else:
+            self.answer_tries = 0
+            self.emit("error", what="unclear", detail="")
+            self.settle()
+          return
+        self.answer_tries = 0
       self.aloud, self.lang = True, base(lang) or self.lang
       self.said(text[:safe.TEXT], self.about)
 
@@ -899,6 +1077,7 @@ class Voice:
         self.hand_over(name, text, trouble)
         return
     self.prompted = text
+    self.last_reply = ""
     if self.agent or self.start(name, folder, Session.last(folder, name)):
       self.busy = True
       self.stirred()
@@ -985,11 +1164,14 @@ class Voice:
       if out["event"] == "turn":
         # Also one that Claude starts by itself, when something in the background is done.
         self.busy = True
+        self.last_reply = ""
         if agent.session:
           Session.keep(agent)
         continue
       if out["event"] == "ask":
         self.asks.append(out["id"])
+        self.answer_tries = 0
+        self.open_answer_window(True)
       elif out["event"] == "unask" and out["id"] in self.asks:
         self.asks.remove(out["id"])
       elif out["event"] == "done":
@@ -998,6 +1180,9 @@ class Voice:
         self.stopping = None
         if agent.session:
           Session.keep(agent)
+        reply, self.last_reply = self.last_reply, ""
+        if not self.asks:
+          self.open_answer_window_for_reply(reply)
       if self.speaks() and self.state not in ("listening", "transcribing"):
         if out["event"] == "text":
           self.mouth.feed(out["text"], self.lang)
@@ -1006,6 +1191,7 @@ class Voice:
         if self.mouth.busy:
           self.emit("speaking")
       if out["event"] == "text":
+        self.last_reply = (self.last_reply + str(out.get("text") or ""))[-safe.TEXT:]
         out["aloud"] = self.speaks()
       event = out.pop("event")
       self.emit(event, **out)
