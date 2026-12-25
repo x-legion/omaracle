@@ -58,6 +58,8 @@
   "voice.male": "manlig",
   "set.speed": "hastighet",
   "set.size": "klotets storlek",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "agenten frågar",
   "permissions.never": "aldrig",
   "permissions.all": "Den får göra allt utan att fråga dig, även ta bort filer.",

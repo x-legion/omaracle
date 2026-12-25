@@ -58,6 +58,8 @@
   "voice.male": "mužský",
   "set.speed": "rýchlosť",
   "set.size": "veľkosť gule",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "agent sa pýta",
   "permissions.never": "nikdy",
   "permissions.all": "Môže robiť čokoľvek bez pýtania, aj mazať súbory.",

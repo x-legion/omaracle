@@ -303,12 +303,14 @@ class Settings:
     # Empty follows Omarchy's default.
     "agent": lambda v: isinstance(v, str) and (not v or v in agents.AGENTS),
     "dictation": lambda v: isinstance(v, str) and (not v or v in DICTATION),
+    # Seconds until an idle orb hides itself; 0 is never.
+    "hideDelay": lambda v: type(v) is int and (v == 0 or 1 <= v <= 3600),
   }
 
   def __init__(self):
     work = Path.home() / "Work"
     self.values = {"aloud": "spoken", "text": "always", "voice": 0, "speed": 1, "permissions": "auto", "muted": False, "agent": "", "dictation": "",
-                   "folder": str(work if work.is_dir() else Path.home())}
+                   "hideDelay": 0, "folder": str(work if work.is_dir() else Path.home())}
     try:
       saved = safe.read_object(CONFIG)
     except (OSError, ValueError):

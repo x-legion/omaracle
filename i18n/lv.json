@@ -58,6 +58,8 @@
   "voice.male": "vīrieša",
   "set.speed": "ātrums",
   "set.size": "lodes izmērs",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "aģents jautā",
   "permissions.never": "nekad",
   "permissions.all": "Tas drīkst darīt visu nejautājot, arī dzēst failus.",

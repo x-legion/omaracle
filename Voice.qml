@@ -32,11 +32,27 @@ Item {
   property bool recording: false
   property var waiting: []
   property bool locked: false
+  property bool dragging: false
+  property bool resizing: false
   // One on each screen's bar.
   property int widgets: 0
 
   readonly property var ask: asks.length > 0 ? asks[0] : null
   readonly property string orbMode: (phase === "working" || phase === "idle") && (streaming || speaking) ? "speaking" : phase === "transcribing" ? "working" : phase
+
+  // Open and idle: nothing is left to show, so the orb can hide itself again.
+  readonly property bool canHide: opened && !locked && phase === "idle" && ask === null
+    && !reading && notice === "" && !hovered && !setting
+    && !recording && !holding && !speaking && !streaming
+    && !dragging && !resizing
+
+  Timer {
+    id: orbHideTimer
+    interval: Number(root.settings.hideDelay || 0) * 1000
+    running: root.canHide && Number(root.settings.hideDelay || 0) > 0
+    repeat: false
+    onTriggered: root.opened = false
+  }
 
   function open() { opened = true }
   function end() {

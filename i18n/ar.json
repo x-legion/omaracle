@@ -58,6 +58,8 @@
   "voice.male": "ذكوري",
   "set.speed": "السرعة",
   "set.size": "حجم الكرة",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "الوكيل يسأل",
   "permissions.never": "أبدًا",
   "permissions.all": "يمكنه فعل كل شيء دون أن يسألك، حتى حذف الملفات.",

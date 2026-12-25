@@ -58,6 +58,8 @@
   "voice.male": "erkak",
   "set.speed": "tezlik",
   "set.size": "shar oʻlchami",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "agent soʻraydi",
   "permissions.never": "hech qachon",
   "permissions.all": "U sizdan soʻramasdan hamma narsani qila oladi, fayllarni ham oʻchira oladi.",

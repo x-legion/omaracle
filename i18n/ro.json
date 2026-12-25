@@ -58,6 +58,8 @@
   "voice.male": "masculină",
   "set.speed": "viteză",
   "set.size": "mărimea sferei",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "agentul întreabă",
   "permissions.never": "niciodată",
   "permissions.all": "Poate face orice fără să te întrebe, inclusiv să șteargă fișiere.",

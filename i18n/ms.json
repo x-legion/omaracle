@@ -58,6 +58,8 @@
   "voice.male": "lelaki",
   "set.speed": "kelajuan",
   "set.size": "saiz orb",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "ejen bertanya",
   "permissions.never": "tidak pernah",
   "permissions.all": "Ia boleh melakukan segala-galanya tanpa bertanya kepada anda, termasuk memadam fail.",

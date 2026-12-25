@@ -58,6 +58,8 @@
   "voice.male": "masculine",
   "set.speed": "vitesse",
   "set.size": "taille de l’orbe",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "l’agent demande",
   "permissions.never": "jamais",
   "permissions.all": "Il peut tout faire sans vous demander, même supprimer des fichiers.",

@@ -58,6 +58,8 @@
   "voice.male": "чоловічий",
   "set.speed": "швидкість",
   "set.size": "розмір кулі",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "агент запитує",
   "permissions.never": "ніколи",
   "permissions.all": "Він може робити все без запитань, навіть видаляти файли.",

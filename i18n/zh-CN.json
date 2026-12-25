@@ -58,6 +58,8 @@
   "voice.male": "男声",
   "set.speed": "语速",
   "set.size": "光球大小",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "智能体询问",
   "permissions.never": "从不",
   "permissions.all": "它可以不经询问做任何事，包括删除文件。",

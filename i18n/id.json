@@ -58,6 +58,8 @@
   "voice.male": "pria",
   "set.speed": "kecepatan",
   "set.size": "ukuran bola",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "agen bertanya",
   "permissions.never": "tidak pernah",
   "permissions.all": "Ia boleh melakukan apa saja tanpa bertanya, termasuk menghapus berkas.",

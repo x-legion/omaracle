@@ -58,6 +58,8 @@
   "voice.male": "masculina",
   "set.speed": "velocidad",
   "set.size": "tamaño del orbe",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "el agente pregunta",
   "permissions.never": "nunca",
   "permissions.all": "Puede hacerlo todo sin preguntarte, también eliminar archivos.",

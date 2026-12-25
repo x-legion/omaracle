@@ -58,6 +58,8 @@
   "voice.male": "ஆண்",
   "set.speed": "வேகம்",
   "set.size": "கோளத்தின் அளவு",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "ஏஜென்ட் கேட்பது",
   "permissions.never": "ஒருபோதும் இல்லை",
   "permissions.all": "உங்களிடம் கேட்காமலேயே அது எல்லாவற்றையும் செய்யலாம், கோப்புகளையும் நீக்கலாம்.",

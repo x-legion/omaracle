@@ -58,6 +58,8 @@
   "voice.male": "ya kiume",
   "set.speed": "kasi",
   "set.size": "ukubwa wa tufe",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "wakala huuliza",
   "permissions.never": "kamwe",
   "permissions.all": "Inaweza kufanya kila kitu bila kukuuliza, hata kufuta faili.",

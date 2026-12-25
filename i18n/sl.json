@@ -58,6 +58,8 @@
   "voice.male": "moški",
   "set.speed": "hitrost",
   "set.size": "velikost krogle",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "agent vpraša",
   "permissions.never": "nikoli",
   "permissions.all": "Vse sme narediti brez vprašanja, tudi brisati datoteke.",

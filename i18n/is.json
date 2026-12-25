@@ -58,6 +58,8 @@
   "voice.male": "karlrödd",
   "set.speed": "hraði",
   "set.size": "stærð kúlunnar",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "umboðsmaðurinn spyr",
   "permissions.never": "aldrei",
   "permissions.all": "Hann má gera allt án þess að spyrja þig, líka eyða skrám.",

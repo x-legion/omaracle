@@ -20,6 +20,8 @@ OverlayWindow {
   property bool dragging: false
   property bool overBin: false
   property bool near: false
+  onDraggingChanged: voice.dragging = dragging
+  onResizingChanged: voice.resizing = resizing
   readonly property alias orbArea: touch
   readonly property alias orbItem: orb
   readonly property bool setting: voice.setting && voice.ask === null

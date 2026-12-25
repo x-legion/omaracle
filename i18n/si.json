@@ -58,6 +58,8 @@
   "voice.male": "පිරිමි",
   "set.speed": "වේගය",
   "set.size": "ගෝලයේ ප්‍රමාණය",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "ඒජන්තයා විමසන්නේ",
   "permissions.never": "කිසිදා නැත",
   "permissions.all": "ඔබෙන් නොවිමසාම එයට සියල්ල කළ හැක, ගොනු මැකීම ද ඇතුළුව.",

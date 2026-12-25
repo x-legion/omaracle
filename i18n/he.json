@@ -58,6 +58,8 @@
   "voice.male": "גברי",
   "set.speed": "מהירות",
   "set.size": "גודל הכדור",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "הסוכן שואל",
   "permissions.never": "אף פעם",
   "permissions.all": "הסוכן יכול לעשות הכול בלי לשאול אתכם, גם למחוק קבצים.",

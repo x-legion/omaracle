@@ -58,6 +58,8 @@
   "voice.male": "férfi",
   "set.speed": "sebesség",
   "set.size": "a gömb mérete",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "az ügynök kérdez",
   "permissions.never": "soha",
   "permissions.all": "Bármit megtehet kérdezés nélkül, fájlokat is törölhet.",

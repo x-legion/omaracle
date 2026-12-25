@@ -58,6 +58,8 @@
   "voice.male": "nam",
   "set.speed": "tốc độ",
   "set.size": "kích thước quả cầu",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "agent hỏi",
   "permissions.never": "không bao giờ",
   "permissions.all": "Agent có thể làm mọi thứ mà không hỏi bạn, kể cả xóa tệp.",

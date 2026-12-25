@@ -58,6 +58,8 @@
   "voice.male": "fireann",
   "set.speed": "luas",
   "set.size": "méid an orba",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "fiafraíonn an gníomhaire",
   "permissions.never": "ní fhiafraíonn riamh",
   "permissions.all": "Tá cead aige gach rud a dhéanamh gan fiafraí díot, comhaid a scriosadh san áireamh.",

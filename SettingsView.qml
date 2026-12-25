@@ -166,6 +166,29 @@ Column {
   }
   Choices {
     width: parent.width
+    label: root.strings.t("set.hide")
+    options: [
+      { value: 0, label: root.strings.t("permissions.never") },
+      { value: 5, label: root.strings.t("hide.seconds").arg(Commons.I18n.formatNumber(5)) },
+      { value: 10, label: root.strings.t("hide.seconds").arg(Commons.I18n.formatNumber(10)) }
+    ]
+    value: [0, 5, 10].indexOf(Number(root.now.hideDelay || 0)) >= 0 ? String(Number(root.now.hideDelay || 0)) : ""
+    onPicked: function(value) { root.set("hideDelay", Number(value)) }
+  }
+  Row {
+    width: parent.width
+    visible: [0, 5, 10].indexOf(Number(root.now.hideDelay || 0)) < 0
+    spacing: Style.space(8)
+    Text { text: root.strings.t("source.custom"); color: Commons.Color.muted; font.family: Style.font.family; font.pixelSize: Style.font.body }
+    TextInput {
+      width: Style.space(72)
+      text: String(root.now.hideDelay || 0)
+      validator: IntValidator { bottom: 1; top: 3600 }
+      onAccepted: root.set("hideDelay", Math.max(1, Math.min(3600, Number(text))))
+    }
+  }
+  Choices {
+    width: parent.width
     label: root.strings.t("set.permissions")
     options: ["never", "auto", "manual"].map(function(v) { return { value: v, label: root.strings.t("permissions." + v) } })
     value: String(root.now.permissions)

@@ -58,6 +58,8 @@
   "voice.male": "mees",
   "set.speed": "kiirus",
   "set.size": "kera suurus",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "agent küsib",
   "permissions.never": "mitte kunagi",
   "permissions.all": "Ta võib teha kõike ilma sinult küsimata, ka faile kustutada.",

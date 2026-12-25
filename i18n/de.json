@@ -58,6 +58,8 @@
   "voice.male": "männlich",
   "set.speed": "tempo",
   "set.size": "größe der kugel",
+  "set.hide": "orb ausblenden nach",
+  "hide.seconds": "%1 Sekunden",
   "set.permissions": "der agent fragt",
   "permissions.never": "nie",
   "permissions.all": "Er darf alles ohne zu fragen, auch Dateien löschen.",

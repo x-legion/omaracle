@@ -94,7 +94,7 @@ answers a question the agent asked, and does nothing while the screen is locked;
 ## Settings
 
 Point at the orb and choose "settings": the shortcut, the agent and the dictation app (voice input), whether replies are read aloud, whether they also show as text, the voice and
-its speed, the size of the orb, whether the agent asks never, only when unsure or before every change, and the folder it starts in. A new folder
+its speed, the size of the orb, after how many idle seconds the orb hides itself (never by default), whether the agent asks never, only when unsure or before every change, and the folder it starts in. A new folder
 or another agent starts a new conversation.
 
 They are saved in `~/.config/omaracle/settings.json`, the size and place of the orb in

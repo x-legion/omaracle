@@ -58,6 +58,8 @@
   "voice.male": "męski",
   "set.speed": "szybkość",
   "set.size": "rozmiar kuli",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "agent pyta",
   "permissions.never": "nigdy",
   "permissions.all": "Może robić wszystko bez pytania, także usuwać pliki.",

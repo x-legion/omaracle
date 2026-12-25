@@ -58,6 +58,8 @@
   "voice.male": "мъжки",
   "set.speed": "скорост",
   "set.size": "размер на кълбото",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "агентът пита",
   "permissions.never": "никога",
   "permissions.all": "Може да прави всичко, без да те пита, дори да изтрива файлове.",

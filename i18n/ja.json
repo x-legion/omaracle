@@ -58,6 +58,8 @@
   "voice.male": "男性",
   "set.speed": "速さ",
   "set.size": "オーブの大きさ",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "エージェントの確認",
   "permissions.never": "しない",
   "permissions.all": "ファイルの削除も含め、確認なしで何でも実行できます。",

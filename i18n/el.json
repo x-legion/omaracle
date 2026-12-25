@@ -58,6 +58,8 @@
   "voice.male": "ανδρική",
   "set.speed": "ταχύτητα",
   "set.size": "μέγεθος σφαίρας",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "ο agent ρωτά",
   "permissions.never": "ποτέ",
   "permissions.all": "Μπορεί να κάνει τα πάντα χωρίς να σε ρωτήσει, ακόμη και να διαγράψει αρχεία.",

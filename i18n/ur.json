@@ -58,6 +58,8 @@
   "voice.male": "مردانہ",
   "set.speed": "رفتار",
   "set.size": "گولے کا سائز",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "ایجنٹ پوچھتا ہے",
   "permissions.never": "کبھی نہیں",
   "permissions.all": "یہ آپ سے پوچھے بغیر سب کچھ کر سکتا ہے، فائلیں بھی حذف کر سکتا ہے۔",

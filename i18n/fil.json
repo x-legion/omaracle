@@ -58,6 +58,8 @@
   "voice.male": "panlalaki",
   "set.speed": "bilis",
   "set.size": "laki ng orb",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "nagtatanong ang agent",
   "permissions.never": "hindi kailanman",
   "permissions.all": "Magagawa nito ang lahat nang hindi ka tinatanong, pati ang pagbura ng mga file.",

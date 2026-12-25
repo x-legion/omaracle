@@ -58,6 +58,8 @@
   "voice.male": "남성",
   "set.speed": "속도",
   "set.size": "구체 크기",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "에이전트 확인",
   "permissions.never": "안 함",
   "permissions.all": "파일 삭제를 포함해 묻지 않고 무엇이든 할 수 있습니다.",

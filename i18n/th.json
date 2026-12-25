@@ -58,6 +58,8 @@
   "voice.male": "ชาย",
   "set.speed": "ความเร็ว",
   "set.size": "ขนาดลูกแก้ว",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "เอเจนต์จะถาม",
   "permissions.never": "ไม่เลย",
   "permissions.all": "เอเจนต์ทำได้ทุกอย่างโดยไม่ถามคุณ รวมถึงลบไฟล์",

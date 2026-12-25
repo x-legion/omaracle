@@ -58,6 +58,8 @@
   "voice.male": "mies",
   "set.speed": "nopeus",
   "set.size": "pallon koko",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "agentti kysyy",
   "permissions.never": "ei koskaan",
   "permissions.all": "Se saa tehdä kaiken kysymättä, myös poistaa tiedostoja.",

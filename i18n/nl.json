@@ -58,6 +58,8 @@
   "voice.male": "man",
   "set.speed": "snelheid",
   "set.size": "grootte van de bol",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "de agent vraagt",
   "permissions.never": "nooit",
   "permissions.all": "Hij mag alles doen zonder het je te vragen, ook bestanden verwijderen.",

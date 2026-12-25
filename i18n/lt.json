@@ -58,6 +58,8 @@
   "voice.male": "vyro",
   "set.speed": "greitis",
   "set.size": "rutulio dydis",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "agentas klausia",
   "permissions.never": "niekada",
   "permissions.all": "Jis gali daryti viską neklausdamas, net trinti failus.",

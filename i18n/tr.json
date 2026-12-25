@@ -58,6 +58,8 @@
   "voice.male": "erkek",
   "set.speed": "hız",
   "set.size": "küre boyutu",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "ajan sorar",
   "permissions.never": "hiçbir zaman",
   "permissions.all": "Size sormadan her şeyi yapabilir, dosya da silebilir.",

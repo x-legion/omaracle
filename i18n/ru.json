@@ -58,6 +58,8 @@
   "voice.male": "мужской",
   "set.speed": "скорость",
   "set.size": "размер шара",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "агент спрашивает",
   "permissions.never": "никогда",
   "permissions.all": "Он может делать всё без спроса, даже удалять файлы.",

@@ -58,6 +58,8 @@
   "voice.male": "masculina",
   "set.speed": "velocitat",
   "set.size": "mida de l'orbe",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "l'agent pregunta",
   "permissions.never": "mai",
   "permissions.all": "Pot fer-ho tot sense preguntar-te, també eliminar fitxers.",

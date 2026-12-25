@@ -58,6 +58,8 @@
   "voice.male": "мушки",
   "set.speed": "брзина",
   "set.size": "величина кугле",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "агент пита",
   "permissions.never": "никад",
   "permissions.all": "Сме да ради све без питања, па и да брише датотеке.",

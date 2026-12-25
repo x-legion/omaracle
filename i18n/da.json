@@ -58,6 +58,8 @@
   "voice.male": "mandlig",
   "set.speed": "hastighed",
   "set.size": "kuglens størrelse",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "agenten spørger",
   "permissions.never": "aldrig",
   "permissions.all": "Den må gøre alt uden at spørge dig, også slette filer.",

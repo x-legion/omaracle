@@ -58,6 +58,8 @@
   "voice.male": "পুরুষ",
   "set.speed": "গতি",
   "set.size": "গোলকের আকার",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "এজেন্ট জিজ্ঞেস করে",
   "permissions.never": "কখনো না",
   "permissions.all": "এটি আপনাকে না জিজ্ঞেস করেই সবকিছু করতে পারে, ফাইলও মুছতে পারে।",

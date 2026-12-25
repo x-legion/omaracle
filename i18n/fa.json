@@ -58,6 +58,8 @@
   "voice.male": "مرد",
   "set.speed": "سرعت",
   "set.size": "اندازهٔ گوی",
+  "set.hide": "hide orb after",
+  "hide.seconds": "%1 seconds",
   "set.permissions": "عامل می‌پرسد",
   "permissions.never": "هرگز",
   "permissions.all": "می‌تواند بدون پرسیدن از شما هر کاری بکند، حتی فایل‌ها را حذف کند.",

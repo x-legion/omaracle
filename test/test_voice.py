@@ -782,6 +782,15 @@ class Conversation(unittest.TestCase):
     self.assertEqual((saved["voice"], saved["speed"], saved["permissions"]), (7, 1.25, "auto"))
     self.assertNotIn("nope", saved.values)
 
+  def test_hide_delay_only_takes_sensible_seconds(self):
+    self.assertEqual(voice.Settings()["hideDelay"], 0)
+    for value in (5, 10, 37, 3600, 0):
+      self.put("hideDelay", value)
+      self.assertEqual(voice.Settings()["hideDelay"], value)
+    for value in (-1, 3601, 5.5, "5", True, None):
+      self.put("hideDelay", value)
+      self.assertEqual(voice.Settings()["hideDelay"], 0)
+
   def test_a_broken_settings_file_falls_back(self):
     voice.CONFIG.parent.mkdir(parents=True)
     for text in ("{", "[]", "null", '{"voice": 99, "muted": true}'):
