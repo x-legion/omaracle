@@ -104,7 +104,7 @@ class Mouth:
 
   @staticmethod
   def installed():
-    return (SPEECH / "venv/bin/python").exists() and (SPEECH / "supertonic-3-tts-int8/voice.bin").exists()
+    return (SPEECH / "venv/bin/python").exists() and (SPEECH / "phonon-13.3m-en/model.q8.gguf").exists()
 
   def feed(self, text, lang):
     self.buffer += text
@@ -121,7 +121,7 @@ class Mouth:
   def start(self):
     if self.process is None and self.installed():
       self.process = subprocess.Popen(
-        [str(SPEECH / "venv/bin/python"), "-B", str(Path(__file__).parent / "speaker.py"), str(SPEECH / "supertonic-3-tts-int8")],
+        [str(SPEECH / "venv/bin/python"), "-B", str(Path(__file__).parent / "speaker.py"), str(SPEECH / "phonon-13.3m-en")],
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
       threading.Thread(target=self._read, args=(self.process,), daemon=True).start()
 
@@ -291,11 +291,53 @@ def hex_(path, stop):
 DICTATION = {"superwhisper": superwhisper, "voxtype": voxtype, "hex": hex_}
 
 
+# The default Phonon voice, and the names the old index could stand for.
+DEFAULT_VOICE = "Harper"
+OLD_INDEX = ["Zoey", "Juniper", "Everly", "Harper", "Hadley", "Delia", "Easton", "Micah", "Trevor", "Russell"]
+
+# A voice name: letters, digits, spaces, underscores and hyphens, at most 64 of them.
+VOICE_RE = re.compile(r"^[A-Za-z0-9 _-]+$")
+
+
+def valid_voice(value):
+  return isinstance(value, str) and 1 <= len(value) <= 64 and VOICE_RE.match(value) is not None
+
+
+def speech_voices():
+  """The voices installed with the speech model: {"name", "gender", "locale"} each."""
+  model = SPEECH / "phonon-13.3m-en"
+  directory = model / "voices"
+  meta = {}
+  for path in (model / "voices.json", directory / "voices.json"):
+    if not path.is_file():
+      continue
+    try:
+      data = json.loads(path.read_text())
+    except (OSError, ValueError):
+      continue
+    if isinstance(data, list):
+      for entry in data:
+        if isinstance(entry, dict) and entry.get("name"):
+          meta[entry["name"]] = entry
+    break
+  voices, names = [], set()
+  if directory.is_dir():
+    for path in sorted(directory.glob("*.safetensors")):
+      name = path.stem
+      names.add(name)
+      entry = meta.get(name) or {}
+      voices.append({"name": name, "gender": entry.get("gender"), "locale": entry.get("locale")})
+  # The default voice is always offered.
+  if DEFAULT_VOICE not in names:
+    voices.append({"name": DEFAULT_VOICE, "gender": None, "locale": None})
+  return voices
+
+
 class Settings:
   ALLOWED = {
     "aloud": lambda v: v in ("always", "spoken"),
     "text": lambda v: v in ("always", "unspoken"),
-    "voice": lambda v: type(v) is int and 0 <= v < 10,
+    "voice": lambda v: valid_voice(v),
     "speed": lambda v: type(v) in (int, float) and 0.5 <= v <= 2,
     "permissions": lambda v: v in ("never", "auto", "manual"),
     "folder": lambda v: isinstance(v, str) and os.path.isabs(v),
@@ -309,14 +351,20 @@ class Settings:
 
   def __init__(self):
     work = Path.home() / "Work"
-    self.values = {"aloud": "spoken", "text": "always", "voice": 0, "speed": 1, "permissions": "auto", "muted": False, "agent": "", "dictation": "",
+    self.values = {"aloud": "spoken", "text": "always", "voice": DEFAULT_VOICE, "speed": 1, "permissions": "auto", "muted": False, "agent": "", "dictation": "",
                    "hideDelay": 0, "folder": str(work if work.is_dir() else Path.home())}
     try:
       saved = safe.read_object(CONFIG)
     except (OSError, ValueError):
       saved = {}
     for key, value in saved.items():
-      if key in self.ALLOWED and self.ALLOWED[key](value):
+      if key not in self.ALLOWED:
+        continue
+      if key == "voice" and type(value) is int:
+        # Older versions saved the voice as an index.
+        self.values["voice"] = OLD_INDEX[value] if 0 <= value < len(OLD_INDEX) else DEFAULT_VOICE
+        continue
+      if self.ALLOWED[key](value):
         self.values[key] = value
 
   def __getitem__(self, key):
@@ -504,7 +552,7 @@ class Voice:
     defaults = {"agent": default_agent(), "dictation": default_dictation()}
     installed = {"agent": [name for name in agents.AGENTS if not agents.trouble(name)], "dictation": [name for name in DICTATION if shutil.which(name)]}
     name = self.settings["agent"] or defaults["agent"]
-    self.emit("settings", using=name, defaults=defaults, choices=installed, asks=not name or name in agents.ASKS, acts=name in agents.ACTS, installed=self.mouth.installed() and not self.speechless, speechless=self.speechless, **self.settings.values)
+    self.emit("settings", using=name, defaults=defaults, choices=installed, asks=not name or name in agents.ASKS, acts=name in agents.ACTS, installed=self.mouth.installed() and not self.speechless, speechless=self.speechless, voices=speech_voices(), **self.settings.values)
 
   def speaks(self):
     return self.mouth.installed() and not self.speechless and not self.locked and not self.settings["muted"] and (self.aloud or self.settings["aloud"] == "always")
@@ -512,7 +560,7 @@ class Voice:
   def aloud_in(self, command, key):
     """Omaracle's own text and its language, or the English one where the voice doesn't speak the language."""
     lang = base(str(command.get("lang") or self.lang))
-    if lang in speaker.LANGUAGES:
+    if lang in speaker.SPOKEN:
       return str(command.get(key) or ""), lang
     return str(command.get("english") or ""), "en"
 

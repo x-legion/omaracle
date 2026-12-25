@@ -1,6 +1,6 @@
-"""Reads text aloud with Supertonic, in a process of its own so the model's memory goes when it exits.
+"""Reads text aloud with Phonon (ptts), in a process of its own so the model's memory goes when it exits.
 
-Reads {"say": text, "lang": code, "voice": 0 to 9, "speed": 1.0} or {"stop": true} per line; writes {"word": true} as it speaks and {"quiet": true}
+Reads {"say": text, "lang": code, "voice": name, "speed": 1.0} or {"stop": true} per line; writes {"word": true} as it speaks and {"quiet": true}
 once everything is read.
 """
 import array
@@ -14,8 +14,10 @@ from pathlib import Path
 
 IDLE_S = 300
 FIRST, FIRST_MIN, MOST = 80, 20, 200
-ENDS, PAUSES = ".!?…。！？।؟", ",;:–—，；：、،؛"
+ENDS, PAUSES = ".!?…。！？", ",;:–—，；：、"
+# The languages the settings and questions come in; Phonon itself speaks English only.
 LANGUAGES = set("en ko ja ar bg cs da de el es et fi fr hi hr hu id it lt lv nl pl pt ro ru sk sl sv tr uk vi".split())
+SPOKEN = {"en"}
 QUIET = 0.01
 
 
@@ -42,19 +44,13 @@ def parts(text, first):
   return [p for p in out + [rest] if wordy(p)]
 
 
-def trim(samples, rate, sentence):
-  """Without the half second of silence Supertonic puts around a text."""
-  loud = [i for i in range(0, len(samples), 8) if abs(samples[i]) > QUIET]
-  if not loud:
-    return samples[:0]
-  return samples[max(0, loud[0] - rate * 40 // 1000):loud[-1] + rate * (300 if sentence else 150) // 1000]
+def delta(speed):
+  """duration_delta for this speed: 1/speed - 1, between -0.5 and 1."""
+  return max(-0.5, min(1.0, 1.0 / speed - 1.0))
 
 
-def faster(samples, rate, speed):
-  """The same voice, only faster. Supertonic leaves out words when it's asked to hurry."""
-  done = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(rate), "-ac", "1", "-i", "-", "-af", f"atempo={speed}", "-f", "f32le", "-"],
-                        input=samples.tobytes(), stdout=subprocess.PIPE, check=True, timeout=30).stdout
-  return array.array("f", done)
+# The same, under the name the model calls the condition.
+duration_delta = delta
 
 
 class Speaker:
@@ -69,29 +65,26 @@ class Speaker:
     self.left = 0
 
   def load(self):
-    import sherpa_onnx
-    f = lambda name: str(self.model / name)
-    config = sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(
-      supertonic=sherpa_onnx.OfflineTtsSupertonicModelConfig(
-        duration_predictor=f("duration_predictor.int8.onnx"), text_encoder=f("text_encoder.int8.onnx"),
-        vector_estimator=f("vector_estimator.int8.onnx"), vocoder=f("vocoder.int8.onnx"), tts_json=f("tts.json"),
-        unicode_indexer=f("unicode_indexer.bin"), voice_style=f("voice.bin")), num_threads=4))
-    self.generation_config = sherpa_onnx.GenerationConfig
-    self.tts = sherpa_onnx.OfflineTts(config)
+    import ptts
+    ptts.set_num_threads(4)
+    self.tts = ptts.TTS(str(self.model), lang="en", quant="q8")
 
   def make(self, text, lang, voice, speed):
-    config = self.generation_config()
-    config.sid, config.speed, config.num_steps = voice, min(speed, 1), 5
-    config.extra = {"lang": lang if lang in LANGUAGES else "en"}
-    audio = self.tts.generate(text, config)
-    samples = array.array("f", audio.samples)
-    if speed > 1:
-      try:
-        samples = faster(samples, audio.sample_rate, speed)
-      except (OSError, subprocess.SubprocessError) as e:
-        print(f"speaker: not faster: {e!r}", file=sys.stderr, flush=True)
-    # Last, so that the silence it leaves is as long at every speed: the sound card may drop the end of what has none.
-    return trim(samples, audio.sample_rate, text.rstrip()[-1:] in ENDS), audio.sample_rate
+    if not speed > 0:
+      speed = 1.0
+    # The speed chooses the duration of the speech, as a condition on the model.
+    self.tts.set_conditions({"duration_delta": delta(speed)})
+    try:
+      stream = self.tts.stream(text, voice=voice)
+    except LookupError:
+      if voice is None:
+        raise
+      # An unknown voice falls back to the default voice.
+      stream = self.tts.stream(text, voice=None)
+    samples = array.array("f")
+    for chunk in stream:
+      samples.extend(float(x) for x in chunk)
+    return samples, self.tts.sample_rate
 
   def emit(self, **event):
     print(json.dumps(event), flush=True)
@@ -116,23 +109,26 @@ class Speaker:
     with self.lock:
       if generation != self.generation:
         return
-      self.left -= 1
-      if self.left:
+      if self.left > 1:
+        self.left -= 1
         return
       player, self.player = self.player, None
     if player:
       player.stdin.close()
       player.wait()
     with self.lock:
-      if generation == self.generation and self.left == 0:
+      if generation == self.generation and self.left == 1:
+        # The last piece is played, so all is read: the quiet ends the speech.
         self.emit(quiet=True)
+        self.left = 0
 
   def generate(self):
     self.load()
     while True:
       *text, generation = self.texts.get()
       if generation == self.generation:
-        self.pieces.put((*self.make(*text), generation))
+        samples, rate = self.make(*text)
+        self.pieces.put((samples, rate, generation))
 
   def start(self, rate):
     command = ["pw-cat", "--playback", "--raw", "--rate", str(rate), "--channels", "1", "--format", "f32"]
@@ -181,20 +177,32 @@ class Speaker:
         os._exit(1)
     for work in (read, self.generate, self.play):
       threading.Thread(target=guard, args=(work,), daemon=True).start()
+    eof = False
     while True:
       try:
-        line = lines.get(timeout=IDLE_S)
+        line = lines.get(timeout=IDLE_S if not eof else 1)
       except queue.Empty:
         if self.left == 0:
           break
         continue
       if line is None:
-        break
+        eof = True
+        continue
       command = json.loads(line)
       if command.get("stop"):
         self.stop()
       elif command.get("say"):
-        self.say(str(command["say"]), str(command.get("lang") or "en"), int(command.get("voice") or 0), float(command.get("speed") or 1))
+        voice = command.get("voice")
+        if not isinstance(voice, str) or not voice:
+          voice = None
+        speed = command.get("speed")
+        try:
+          speed = float(speed or 1)
+        except (TypeError, ValueError):
+          speed = 1.0
+        if not speed > 0:
+          speed = 1.0
+        self.say(str(command["say"]), str(command.get("lang") or "en"), voice, speed)
     self.stop()
 
 

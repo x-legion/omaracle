@@ -38,8 +38,56 @@ Column {
     }
     set(key, value === "default" ? "" : value)
   }
-  // Voices 0 to 4 are female, 5 to 9 male.
-  readonly property int male: now.voice >= 5 ? 5 : 0
+  // The voice install that the plugin folder offers, when nothing is installed.
+  property bool installRunning: false
+  property bool installFailed: false
+  property var installLog: []
+  function startInstall() {
+    if (root.installRunning) return
+    root.installRunning = true
+    root.installFailed = false
+    root.installLog = []
+    installVoice.running = true
+  }
+  function takeInstall(text) {
+    var lines = String(text).split("\n")
+    for (var i = 0; i < lines.length; i++) {
+      if (lines[i] !== "") root.installLog = root.installLog.concat([lines[i]])
+    }
+    if (root.installLog.length > 200) root.installLog = root.installLog.slice(root.installLog.length - 200)
+  }
+  // Compact voice browser: gender/character filter + one scrollable name list.
+  property string voiceFilter: "female"
+  function currentVoiceEntry() {
+    var voices = root.now.voices || []
+    for (var i = 0; i < voices.length; i++) {
+      if (voices[i].name === root.now.voice) return voices[i]
+    }
+    return null
+  }
+  function syncVoiceFilter() {
+    var entry = root.currentVoiceEntry()
+    if (entry) {
+      if (entry.locale === "characters") root.voiceFilter = "characters"
+      else if (entry.gender === "male") root.voiceFilter = "male"
+      else if (entry.gender === "female") root.voiceFilter = "female"
+    }
+  }
+  onNowChanged: root.syncVoiceFilter()
+  Component.onCompleted: root.syncVoiceFilter()
+  function filteredVoiceOptions() {
+    var voices = root.now.voices || []
+    var options = []
+    for (var i = 0; i < voices.length; i++) {
+      var entry = voices[i]
+      if (root.voiceFilter === "characters") {
+        if (entry.locale === "characters") options.push(entry)
+      } else if (entry.gender === root.voiceFilter) {
+        options.push(entry)
+      }
+    }
+    return options
+  }
 
   // The user's bindings.lua holds the shortcut, so it is read again each time.
   property var keys: ""
@@ -127,16 +175,70 @@ Column {
     value: String(root.now.text)
     onPicked: function(value) { root.set("text", value) }
   }
-  Choices {
+  Column {
     width: parent.width
     visible: root.voice.canSpeak
-    label: root.strings.t("set.voice")
-    options: ["female", "male"].map(function(v) { return { value: v, label: root.strings.t("voice." + v) } })
-      .concat([0, 1, 2, 3, 4].map(function(i) { return { value: i, label: Commons.I18n.formatNumber(i + 1) } }))
-    values: [root.male ? "male" : "female", String(root.now.voice - root.male)]
-    onPicked: function(value) {
-      if (value === "female" || value === "male") root.set("voice", root.now.voice - root.male + (value === "male" ? 5 : 0))
-      else root.set("voice", root.male + Number(value))
+    spacing: Style.space(6)
+
+    Text {
+      width: parent.width
+      textFormat: Text.PlainText
+      text: root.strings.t("set.voice")
+      color: Commons.Color.muted
+      font.family: Style.font.family
+      font.pixelSize: Style.font.body
+    }
+
+    Choices {
+      width: parent.width
+      label: ""
+      options: [
+        { value: "female", label: root.strings.t("voice.female") },
+        { value: "male", label: root.strings.t("voice.male") },
+        { value: "characters", label: root.strings.t("voice.characters") }
+      ]
+      value: root.voiceFilter
+      onPicked: function(value) { root.voiceFilter = value }
+    }
+
+    Flickable {
+      id: voiceList
+      width: parent.width
+      height: Math.min(Style.space(150), voiceListColumn.implicitHeight)
+      clip: true
+      contentHeight: voiceListColumn.implicitHeight
+      boundsBehavior: Flickable.StopAtBounds
+      flickableDirection: Flickable.VerticalFlick
+
+      Column {
+        id: voiceListColumn
+        width: voiceList.width
+        spacing: Style.space(3)
+
+        Repeater {
+          model: root.filteredVoiceOptions()
+          Button {
+            required property var modelData
+            width: voiceList.width
+            horizontalPadding: Style.space(8)
+            text: modelData.name
+            bordered: true
+            selected: String(root.now.voice) === String(modelData.name)
+            onClicked: root.set("voice", String(modelData.name))
+          }
+        }
+
+        Text {
+          width: voiceList.width
+          visible: root.filteredVoiceOptions().length === 0
+          textFormat: Text.PlainText
+          wrapMode: Text.Wrap
+          color: Commons.Color.muted
+          font.family: Style.font.family
+          font.pixelSize: Style.font.body
+          text: root.strings.t("voice.none")
+        }
+      }
     }
   }
   Choices {
@@ -156,6 +258,50 @@ Column {
     font.family: Style.font.family
     font.pixelSize: Style.font.body
     text: root.strings.t(root.now.speechless === true ? "error.speech" : "nospeech").replace("%1", "")
+  }
+  Button {
+    width: parent.width
+    visible: !root.voice.canSpeak
+    enabled: !root.installRunning
+    text: root.installRunning ? root.strings.t("installing") : root.strings.t("installvoice")
+    onClicked: root.startInstall()
+  }
+  Text {
+    width: parent.width
+    visible: !root.voice.canSpeak && root.installLog.length > 0
+    textFormat: Text.PlainText
+    wrapMode: Text.Wrap
+    maximumLineCount: 6
+    elide: Text.ElideRight
+    color: Commons.Color.muted
+    font.family: Style.font.family
+    font.pixelSize: Style.font.body
+    text: root.installLog.slice(Math.max(0, root.installLog.length - 6)).join("\n")
+  }
+  Text {
+    width: parent.width
+    visible: !root.voice.canSpeak && root.installFailed
+    textFormat: Text.PlainText
+    wrapMode: Text.Wrap
+    color: Commons.Color.muted
+    font.family: Style.font.family
+    font.pixelSize: Style.font.body
+    text: root.strings.t("installfailed")
+  }
+  Process {
+    id: installVoice
+    command: ["bash", root.voice.directory + "setup-speech.sh"]
+    stdout: StdioCollector {
+      onStreamFinished: root.takeInstall(text)
+    }
+    stderr: StdioCollector {
+      onStreamFinished: root.takeInstall(text)
+    }
+    onExited: function(code) {
+      root.installRunning = false
+      root.installFailed = code !== 0
+      if (code === 0) voice.tell({ do: "settings" })
+    }
   }
   Choices {
     width: parent.width

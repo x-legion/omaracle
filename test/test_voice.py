@@ -684,7 +684,7 @@ class Conversation(unittest.TestCase):
 
   def test_what_the_voice_does_not_speak_is_read_in_english(self):
     self.voice.aloud, self.voice.asks = True, ["r"]
-    for lang, said in (("de", ("Darf ich?", "de")), ("pt-BR", ("Darf ich?", "pt")), ("th", ("May I?", "en")), ("zh-TW", ("May I?", "en")),
+    for lang, said in (("de", ("May I?", "en")), ("pt-BR", ("May I?", "en")), ("th", ("May I?", "en")), ("zh-TW", ("May I?", "en")),
                        ("fil", ("May I?", "en"))):
       self.voice.mouth.say.reset_mock()
       self.voice.on_command({"do": "speak", "text": "Darf ich?", "english": "May I?", "lang": lang})
@@ -774,12 +774,12 @@ class Conversation(unittest.TestCase):
     self.voice.on_command({"do": "set", "key": key, "value": value, "sample": "Hi.", "lang": "en"})
 
   def test_settings_are_saved_and_only_sensible_ones(self):
-    self.put("voice", 7)
+    self.put("voice", "Harper")
     self.put("speed", 1.25)
     for key, wrong in (("voice", 10), ("voice", True), ("speed", "fast"), ("permissions", "bypassPermissions"), ("folder", "Work"), ("nope", 1)):
       self.put(key, wrong)
     saved = voice.Settings()
-    self.assertEqual((saved["voice"], saved["speed"], saved["permissions"]), (7, 1.25, "auto"))
+    self.assertEqual((saved["voice"], saved["speed"], saved["permissions"]), ("Harper", 1.25, "auto"))
     self.assertNotIn("nope", saved.values)
 
   def test_hide_delay_only_takes_sensible_seconds(self):
@@ -795,7 +795,7 @@ class Conversation(unittest.TestCase):
     voice.CONFIG.parent.mkdir(parents=True)
     for text in ("{", "[]", "null", '{"voice": 99, "muted": true}'):
       voice.CONFIG.write_text(text)
-      self.assertEqual(voice.Settings()["voice"], 0)
+      self.assertEqual(voice.Settings()["voice"], "Harper")
     self.assertTrue(voice.Settings()["muted"])
 
   def test_a_settings_file_that_cannot_be_read_is_kept(self):
@@ -880,7 +880,7 @@ class Conversation(unittest.TestCase):
     self.assertTrue(self.voice.speaks())
 
   def test_picking_a_voice_plays_a_sample(self):
-    self.put("voice", 3)
+    self.put("voice", "Alfie")
     self.voice.mouth.say.assert_called_once_with("Hi.", "en")
 
   def test_always_reads_typed_requests_and_never_mutes(self):
@@ -1280,24 +1280,69 @@ class Speech(unittest.TestCase):
     self.assertLessEqual(max(map(len, parts)), speaker.MOST)
     self.assertEqual(speaker.parts("... !", True), [])
 
-  def test_a_faster_voice_is_made_from_speech_at_normal_speed(self):
-    rate = 44100
-    raw = [0.0] * (rate // 2) + [0.3 * (-1) ** (i // 50) for i in range(rate)] + [0.0] * (rate // 2)
-    mouth = speaker.Speaker("model")
-    mouth.generation_config, mouth.tts = mock.Mock, mock.Mock()
-    mouth.tts.generate.return_value = mock.Mock(samples=raw, sample_rate=rate)
-    for speed, asked, length in ((0.75, 0.75, 1), (1, 1, 1), (1.25, 1, 0.8), (2, 1, 0.5)):
-      if speed > 1 and not shutil.which("ffmpeg"):
-        continue
-      samples, _ = mouth.make("Done.", "en", 0, speed)
-      self.assertEqual(mouth.tts.generate.call_args[0][1].speed, asked)
-      loud = [i for i, x in enumerate(samples) if abs(x) > speaker.QUIET]
-      self.assertAlmostEqual((loud[-1] - loud[0]) / rate, length, delta=0.05)
-      if speed <= 1.25:
-        self.assertGreater(len(samples) - loud[-1], rate * 0.29)
-    with mock.patch.object(speaker.subprocess, "run", side_effect=FileNotFoundError), mock.patch("sys.stderr"):
-      self.assertGreater(len(mouth.make("Done.", "en", 0, 1.5)[0]), rate)
+  def test_speed_becomes_a_duration_delta(self):
+    self.assertEqual(speaker.delta(1.0), 0.0)
+    self.assertAlmostEqual(speaker.delta(0.8), 0.25)
+    self.assertEqual(speaker.delta(0.5), 1.0)
+    self.assertEqual(speaker.delta(2.0), -0.5)
+    self.assertAlmostEqual(speaker.delta(1.25), -0.2)
+    self.assertAlmostEqual(speaker.delta(1.5), -1 / 3)
 
 
 if __name__ == "__main__":
   unittest.main()
+
+
+class VoiceName(unittest.TestCase):
+  def test_valid_names(self):
+    for name in ("Harper", "Alfie", "Captain Silas Blackwater", "A B_c-d", "x" * 64):
+      self.assertTrue(voice.valid_voice(name), name)
+
+  def test_invalid_names(self):
+    for name in (None, 3, True, "", "Harper!", "x" * 65, "Héllo"):
+      self.assertFalse(voice.valid_voice(name), name)
+
+
+class VoiceMigration(unittest.TestCase):
+  def setUp(self):
+    folder = tempfile.TemporaryDirectory()
+    self.addCleanup(folder.cleanup)
+    self.path = Path(folder.name) / "settings.json"
+    patch = mock.patch.object(voice, "CONFIG", self.path)
+    patch.start()
+    self.addCleanup(patch.stop)
+
+  def test_int_voice_is_migrated(self):
+    self.path.write_text('{"voice": 2}')
+    self.assertEqual(voice.Settings()["voice"], voice.OLD_INDEX[2])
+
+  def test_out_of_range_int_falls_back(self):
+    self.path.write_text('{"voice": 99}')
+    self.assertEqual(voice.Settings()["voice"], "Harper")
+
+  def test_string_voice_is_kept(self):
+    self.path.write_text('{"voice": "Alfie"}')
+    self.assertEqual(voice.Settings()["voice"], "Alfie")
+
+
+class SpeechVoices(unittest.TestCase):
+  def setUp(self):
+    folder = tempfile.TemporaryDirectory()
+    self.addCleanup(folder.cleanup)
+    root = Path(folder.name) / "phonon-13.3m-en"
+    (root / "voices").mkdir(parents=True)
+    for name in ("Alfie", "Harper"):
+      (root / "voices" / (name + ".safetensors")).write_bytes(b"x")
+    (root / "voices.json").write_text(json.dumps([{"name": "Alfie", "gender": "male", "locale": "en-gb"}]))
+    patch = mock.patch.object(voice, "SPEECH", Path(folder.name))
+    patch.start()
+    self.addCleanup(patch.stop)
+
+  def test_voices_are_scanned(self):
+    self.assertEqual(voice.speech_voices(), [{"name": "Alfie", "gender": "male", "locale": "en-gb"}, {"name": "Harper", "gender": None, "locale": None}])
+
+  def test_the_default_voice_is_always_there(self):
+    directory = Path(voice.SPEECH) / "phonon-13.3m-en" / "voices"
+    for path in directory.glob("*.safetensors"):
+      path.unlink()
+    self.assertEqual(voice.speech_voices(), [{"name": "Harper", "gender": None, "locale": None}])
